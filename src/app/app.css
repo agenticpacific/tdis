@@ -1,0 +1,166 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-shell,
+.public-mode {
+  flex: 1;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+
+.sidebar {
+  padding: 1.25rem 0.9rem;
+  color: #fff;
+  background: var(--tdis-primary-active);
+}
+
+.brand {
+  display: block;
+  padding: 0.2rem 0.5rem 1.2rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.brand small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #d7e4f0;
+  font-size: 0.72rem;
+}
+
+.sidebar [nz-menu] {
+  background: transparent;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #e7eef5;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.sidebar [nz-menu-item].ant-menu-item-selected {
+  color: #fff;
+  background: var(--tdis-primary-hover);
+}
+
+.workspace {
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.6rem;
+  border-bottom: 1px solid var(--tdis-border);
+  background: var(--tdis-surface);
+}
+
+.registry-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.topbar h1 {
+  margin: 0;
+  color: var(--tdis-primary);
+  font-size: 1.18rem;
+}
+
+.topbar p {
+  margin: 0 0 0.2rem;
+  color: var(--tdis-text-muted);
+  font-size: 0.75rem;
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.role-picker {
+  display: grid;
+  width: min(15rem, 100%);
+  gap: 0.2rem;
+  color: var(--tdis-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.workspace main {
+  padding: 1.5rem;
+}
+
+nz-footer {
+  padding: 1rem;
+  color: var(--tdis-text-muted);
+  background: var(--tdis-canvas);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding: 0.6rem;
+  }
+
+  .brand {
+    padding-bottom: 0.6rem;
+  }
+
+  .sidebar [nz-menu] {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .sidebar [nz-menu-item] {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 1rem;
+  }
+
+  .topbar-actions {
+    width: 100%;
+  }
+
+  .workspace main {
+    padding: 1rem;
+  }
+}
+
+@media print {
+  .sidebar,
+  .topbar {
+    display: none !important;
+  }
+
+  .workspace main {
+    padding: 0;
+  }
+}

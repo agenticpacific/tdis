@@ -1,1 +1,121 @@
-/* You can add global styles to this file, and also import other style files */
+@import './app/features/workspace/workspace-page.css';
+
+:root {
+  color-scheme: light;
+  font-family:
+    Inter,
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #1e293b;
+  background: #f4f6f9;
+
+  --tdis-primary: #0b3558;
+  --tdis-primary-hover: #134a78;
+  --tdis-primary-active: #082742;
+  --tdis-primary-tint: #ebf2f8;
+  --tdis-secondary: #0f766e;
+  --tdis-secondary-hover: #115e59;
+  --tdis-canvas: #f4f6f9;
+  --tdis-surface: #fff;
+  --tdis-border: #d9e1ea;
+  --tdis-text: #1e293b;
+  --tdis-text-muted: #475569;
+  --tdis-notice-bg: #fef3c7;
+  --tdis-notice-text: #78350f;
+  --tdis-notice-border: #d97706;
+  --tdis-success: #15803d;
+  --tdis-warning: #b45309;
+  --tdis-error: #b91c1c;
+  --tdis-info: #0369a1;
+
+  --ant-primary-color: var(--tdis-primary);
+  --ant-primary-color-hover: var(--tdis-primary-hover);
+  --ant-primary-color-active: var(--tdis-primary-active);
+  --ant-primary-color-outline: rgb(11 53 88 / 20%);
+  --ant-link-color: var(--tdis-primary);
+  --ant-link-hover-color: var(--tdis-primary-hover);
+  --ant-link-active-color: var(--tdis-primary-active);
+  --ant-warning-color: var(--tdis-warning);
+  --ant-info-color: var(--tdis-info);
+  --ant-success-color: var(--tdis-success);
+  --ant-error-color: var(--tdis-error);
+  --ant-error-color-hover: #991b1b;
+  --ant-error-color-active: #7f1d1d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  color: var(--tdis-text);
+  background: var(--tdis-canvas);
+}
+
+:focus-visible {
+  outline: 3px solid #0369a1;
+  outline-offset: 2px;
+}
+
+mgl-map,
+.maplibregl-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}
+
+.prototype-banner .ant-alert {
+  justify-content: center;
+  min-height: 42px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--tdis-notice-text);
+  background: var(--tdis-notice-bg);
+  border-bottom: 1px solid var(--tdis-notice-border);
+}
+
+.prototype-banner .ant-alert-message {
+  color: inherit;
+}
+
+@media print {
+  html,
+  body {
+    min-width: 0;
+    color: #000;
+    background: #fff;
+  }
+
+  body::after {
+    position: fixed;
+    z-index: 9999;
+    inset: 45% 0 auto;
+    color: rgb(120 53 15 / 22%);
+    content: 'SAMPLE / PROTOTYPE — NOT AN OFFICIAL LEGAL INSTRUMENT';
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-align: center;
+    transform: rotate(-18deg);
+    pointer-events: none;
+  }
+
+  .app-navigation,
+  .app-header,
+  .maplibregl-control-container {
+    display: none !important;
+  }
+}

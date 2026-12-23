@@ -1,0 +1,1383 @@
+@if (page === 'public') {
+  <header class="public-header">
+    <div class="page-container">
+      <a routerLink="/dashboard" class="public-brand">
+        <tdis-government-marks />
+        <span><strong>Fiji Titles &amp; Deeds</strong><small>Ministry of Justice</small></span>
+        <span class="visually-hidden">Return to Internal Demo</span>
+      </a>
+      <nz-tag>Public Information Services</nz-tag>
+    </div>
+  </header>
+  <main class="public-page page-container">
+    <section class="page-heading">
+      <p class="eyebrow">Self-service access</p>
+      <h1>Public Portal</h1>
+      <p>Look up a demonstration lodgement or view a redacted title-register preview.</p>
+    </section>
+    @if (message()) {
+      <nz-alert role="status" [nzMessage]="message()" />
+    }
+    <div class="public-grid">
+      <nz-card>
+        <p class="eyebrow">Lodgement tracking</p>
+        <h2>Check a Tracking Reference</h2>
+        <label class="field-label" for="tracking-reference">Tracking reference</label>
+        <div class="search-row">
+          <input
+            nz-input
+            id="tracking-reference"
+            [formField]="publicTrackingReference"
+            (keydown.enter)="submitPublicLookup()"
+            placeholder="LDG-2026-000101"
+          />
+          <button type="button" nz-button nzType="primary" (click)="submitPublicLookup()">
+            Check status
+          </button>
+        </div>
+        @if (publicStatusResult(); as status) {
+          <nz-card nzSize="small" class="result-card">
+            <div class="result-title">
+              <strong>{{ status.tracking_reference }}</strong><nz-tag>{{ status.status }}</nz-tag>
+            </div>
+            <p>{{ status.dealing_type }} · {{ status.title_numbers.join(', ') }}</p>
+            <nz-timeline>
+              @for (milestone of status.milestones; track $index) {
+                <nz-timeline-item>
+                  <strong>{{ milestone.status }}</strong>
+                  <span>{{ formatTimestamp(milestone.timestamp) }}</span>
+                  <small
+                    >{{ milestone.notification_channel }} ·
+                    {{ milestone.delivery_status ?? 'Recorded' }}</small
+                  >
+                </nz-timeline-item>
+              } @empty {
+                <nz-timeline-item
+                  >Initial status recorded; no additional milestones.</nz-timeline-item
+                >
+              }
+            </nz-timeline>
+          </nz-card>
+        }
+      </nz-card>
+      <nz-card>
+        <p class="eyebrow">Register inspection</p>
+        <h2>Search the Title Register</h2>
+        <label class="field-label" for="public-title-query"
+          >Title number, lot, plan or registered name</label
+        >
+        <div class="search-row">
+          <input
+            nz-input
+            id="public-title-query"
+            [formField]="publicTitleQuery"
+            (keydown.enter)="submitPublicTitleSearch()"
+            placeholder="CT 2106"
+          />
+          <button type="button" nz-button nzType="primary" (click)="submitPublicTitleSearch()">
+            Search
+          </button>
+        </div>
+        @if (publicTitleResult(); as title) {
+          <nz-card nzSize="small" class="result-card">
+            <div class="result-title">
+              <strong>{{ title.title_number }}</strong><nz-tag>{{ title.current_status }}</nz-tag>
+            </div>
+            <p>{{ title.land_description }}</p>
+            <nz-descriptions nzSize="small" [nzColumn]="1">
+              <nz-descriptions-item nzTitle="Tenure">{{ title.tenure_type }}</nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Estate">{{ title.estate_type }}</nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Registered proprietor">
+                {{ title.registered_proprietors[0]?.name_as_registered ?? 'No proprietor shown' }}
+              </nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Service address"
+                >On record (redacted)</nz-descriptions-item
+              >
+              <nz-descriptions-item nzTitle="Registered interests">{{
+                title.interests.length
+              }}</nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Active caveats">{{
+                title.active_caveat_numbers.join(', ') || 'None recorded'
+              }}</nz-descriptions-item>
+            </nz-descriptions>
+            <small class="muted"
+              >Personal identifiers, contact details, and restricted documents are not shown.</small
+            >
+          </nz-card>
+        }
+      </nz-card>
+    </div>
+  </main>
+} @else {
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Internal registry workspace</p>
+      <h1>{{ pageTitle }}</h1>
+      <p>Demonstration records only · All actions are in-memory and reset on reload.</p>
+    </div>
+    @if (page !== 'dashboard' && page !== 'map') {
+      <nz-tag>Signed in as {{ formatRole(session.role()) }}</nz-tag>
+    }
+  </div>
+  @if (message()) {
+    <nz-alert role="status" [nzMessage]="message()" />
+  }
+
+  @switch (page) {
+    @case ('dashboard') {
+      <section class="stat-grid" aria-label="Registry Overview">
+        @for (stat of dashboardStats(); track stat.label) {
+          <nz-card nzSize="small">
+            <nz-statistic [nzTitle]="stat.label" [nzValue]="stat.value" />
+          </nz-card>
+        }
+      </section>
+      <div class="content-grid dashboard-grid">
+        <nz-card>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Officer work queues</p>
+              <h2>Showcase Scenarios</h2>
+            </div>
+            <a nz-button nzType="link" routerLink="/workflow">Open Queue →</a>
+          </div>
+          <nz-list nzSize="small">
+            @for (dealing of store.dealings(); track dealing.dealing_id) {
+              <a nz-list-item class="scenario-row" [routerLink]="['/workflow', dealing.dealing_id]">
+                <span
+                  ><strong>{{ dealing.dealing_type }}</strong
+                  ><small>{{ dealing.tracking_reference }} · {{ dealing.dealing_no }}</small></span
+                >
+                <nz-tag
+                  [nzColor]="dealing.status === 'Under examination' ? 'processing' : 'warning'"
+                  >{{ dealing.status }}</nz-tag
+                >
+              </a>
+            }
+          </nz-list>
+        </nz-card>
+        <nz-card>
+          <p class="eyebrow">Operational snapshot</p>
+          <h2>Registry at a Glance</h2>
+          <nz-descriptions nzSize="small" [nzColumn]="1">
+            <nz-descriptions-item nzTitle="Current title folios">{{
+              currentTitles().length
+            }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Spatial features"
+              >36,618 prepared features</nz-descriptions-item
+            >
+            <nz-descriptions-item nzTitle="Digitisation baseline"
+              >~95% scanned to PDF</nz-descriptions-item
+            >
+            <nz-descriptions-item nzTitle="Illustrative fee schedule"
+              >FJD · not official rates</nz-descriptions-item
+            >
+          </nz-descriptions>
+          <nz-alert
+            nzType="info"
+            nzMessage="Registration changes the register only after authorised examination and all nine rules gates pass."
+          />
+          <a routerLink="/map" nz-button>Explore Fiji land layers</a>
+        </nz-card>
+      </div>
+    }
+
+    @case ('map') {
+      <nz-card nzSize="small">
+        <div class="map-toolbar">
+          <div class="hub-buttons" aria-label="Map Locations">
+            @for (hub of hubs; track hub.id) {
+              <button type="button" nz-button nzSize="small" (click)="setHub(hub.id)">
+                {{ hub.label }}
+              </button>
+            }
+          </div>
+          <div class="search-row compact">
+            <label class="visually-hidden" for="map-search"
+              >Search title, lot, plan or parcel name</label
+            >
+            <input
+              nz-input
+              id="map-search"
+              [formField]="mapSearch"
+              (keydown.enter)="mapSearchFeature()"
+              placeholder="Search title, lot, plan or name"
+            />
+            <button type="button" nz-button nzType="primary" (click)="mapSearchFeature()">
+              Find
+            </button>
+          </div>
+          <span class="muted">{{ mapCountLabel() }}</span>
+        </div>
+      </nz-card>
+      @if (spatial.error()) {
+        <nz-alert
+          nzType="warning"
+          role="status"
+          nzMessage="Spatial data could not be loaded: {{ spatial.error() }}"
+        />
+      }
+      @if (spatial.loading()) {
+        <nz-spin
+          nzSimple
+          role="status"
+          aria-label="Loading the privacy-reviewed Fiji spatial layers"
+        />
+      }
+      <div class="map-layout">
+        <section class="map-canvas" aria-label="Interactive Fiji Land Map">
+          <mgl-map
+            [mapStyle]="imageryStyle"
+            [center]="mapCenter()"
+            [zoom]="mapZoom()"
+            [fitBounds]="lotBounds()"
+            [fitBoundsOptions]="{
+              padding: { top: 40, right: 36, bottom: 200, left: 36 },
+              maxZoom: 19,
+              duration: 0,
+            }"
+            (mapError)="
+              message.set(
+                'Satellite imagery requires a network connection; vector overlays may remain available.'
+              )
+            "
+          >
+            @if (spatial.featureCollection(); as geojson) {
+              <mgl-geojson-source id="tdis-spatial" [data]="geojson" />
+              <mgl-layer
+                id="overview-fill"
+                type="fill"
+                source="tdis-spatial"
+                [filter]="overviewFilter"
+                [layout]="overviewLayout()"
+                [paint]="{
+                  'fill-color': [
+                    'match',
+                    ['get', 'tenure'],
+                    'Freehold',
+                    '#2563eb',
+                    'State',
+                    '#0d9488',
+                    'State lease',
+                    '#0d9488',
+                    'iTaukei',
+                    '#d97706',
+                    '#64748b',
+                  ],
+                  'fill-opacity': 0.28,
+                }"
+              />
+              <mgl-layer
+                id="overview-line"
+                type="line"
+                source="tdis-spatial"
+                [filter]="overviewFilter"
+                [layout]="overviewLayout()"
+                [paint]="{ 'line-color': '#f8fafc', 'line-width': 0.8, 'line-opacity': 0.8 }"
+              />
+              <mgl-layer
+                id="parcel-fill"
+                type="fill"
+                source="tdis-spatial"
+                [filter]="parcelFilter"
+                [layout]="visibleParcelLayout()"
+                (layerClick)="selectMapFeature($event)"
+                [paint]="{ 'fill-color': '#0f766e', 'fill-opacity': 0.2 }"
+              />
+              <mgl-layer
+                id="parcel-line"
+                type="line"
+                source="tdis-spatial"
+                [filter]="parcelFilter"
+                [layout]="visibleParcelLayout()"
+                (layerClick)="selectMapFeature($event)"
+                [paint]="{ 'line-color': '#dbeafe', 'line-width': 1.2 }"
+              />
+              <mgl-layer
+                id="foreshore-fill"
+                type="fill"
+                source="tdis-spatial"
+                [filter]="foreshoreFilter"
+                [layout]="foreshoreLayout()"
+                [paint]="{ 'fill-color': '#0891b2', 'fill-opacity': 0.35 }"
+                (layerClick)="selectMapFeature($event)"
+              />
+              <mgl-layer
+                id="itaukei-fill"
+                type="fill"
+                source="tdis-spatial"
+                [filter]="itaukeiFilter"
+                [layout]="itaukeiLayout()"
+                [paint]="{ 'fill-color': '#7c3aed', 'fill-opacity': 0.3 }"
+                (layerClick)="selectMapFeature($event)"
+              />
+              <mgl-layer
+                id="selected-outline"
+                type="line"
+                source="tdis-spatial"
+                [filter]="mapFeatureFilter()"
+                [paint]="{ 'line-color': '#facc15', 'line-width': 3 }"
+              />
+            }
+          </mgl-map>
+          <nz-card class="map-legend" nzSize="small" role="group" aria-label="Map Layer Legend">
+            <label nz-checkbox [formField]="layers.overview">National Tenure Overview</label>
+            <label nz-checkbox [formField]="layers.parcels">Hub Parcels</label>
+            <label nz-checkbox [formField]="layers.foreshore">Foreshore Leases</label>
+            <label nz-checkbox [formField]="layers.itaukeiLeases">iTaukei Leases to State</label>
+            <nz-badge nzColor="#2563eb" nzText="Freehold" />
+            <nz-badge nzColor="#0d9488" nzText="State" />
+            <nz-badge nzColor="#d97706" nzText="iTaukei" />
+          </nz-card>
+        </section>
+        <nz-card
+          class="inspector"
+          nzSize="small"
+          role="complementary"
+          aria-label="Selected Parcel Details"
+        >
+          <p class="eyebrow">Parcel inspector</p>
+          @if (selectedMapFeature(); as feature) {
+            <h2>{{ feature.titleRef || feature.landName || `Feature ${feature.oid}` }}</h2>
+            <nz-descriptions nzSize="small" [nzColumn]="1">
+              <nz-descriptions-item nzTitle="Tenure">{{ feature.tenure }}</nz-descriptions-item>
+              <nz-descriptions-item nzTitle="Layer / hub"
+                >{{ feature.layer }} · {{ feature.hub }}</nz-descriptions-item
+              >
+              @if (feature.lot) {
+                <nz-descriptions-item nzTitle="Lot">{{ feature.lot }}</nz-descriptions-item>
+              }
+              @if (feature.plan) {
+                <nz-descriptions-item nzTitle="Plan">{{ feature.plan }}</nz-descriptions-item>
+              }
+              @if (feature.areaHa) {
+                <nz-descriptions-item nzTitle="Area">{{ feature.areaHa }} ha</nz-descriptions-item>
+              }
+              @if (feature.areaM2) {
+                <nz-descriptions-item nzTitle="Area">{{ feature.areaM2 }} m²</nz-descriptions-item>
+              }
+              @if (feature.landType) {
+                <nz-descriptions-item nzTitle="Land type">{{
+                  feature.landType
+                }}</nz-descriptions-item>
+              }
+              @if (feature.purpose) {
+                <nz-descriptions-item nzTitle="Purpose">{{ feature.purpose }}</nz-descriptions-item>
+              }
+              @if (feature.province) {
+                <nz-descriptions-item nzTitle="Province">{{
+                  feature.province
+                }}</nz-descriptions-item>
+              }
+              @if (feature.island) {
+                <nz-descriptions-item nzTitle="Island">{{ feature.island }}</nz-descriptions-item>
+              }
+              @if (feature.dtcpRef) {
+                <nz-descriptions-item nzTitle="DTCP reference">{{
+                  feature.dtcpRef
+                }}</nz-descriptions-item>
+              }
+              @if (feature.ref) {
+                <nz-descriptions-item nzTitle="Source reference">{{
+                  feature.ref
+                }}</nz-descriptions-item>
+              }
+              @if (feature.fileHeader) {
+                <nz-descriptions-item nzTitle="File header">{{
+                  feature.fileHeader
+                }}</nz-descriptions-item>
+              }
+              @if (feature.leaseNo) {
+                <nz-descriptions-item nzTitle="Lease number">{{
+                  feature.leaseNo
+                }}</nz-descriptions-item>
+              }
+              @if (feature.status) {
+                <nz-descriptions-item nzTitle="Status">{{ feature.status }}</nz-descriptions-item>
+              }
+              @if (feature.fileStatus) {
+                <nz-descriptions-item nzTitle="File status">{{
+                  feature.fileStatus
+                }}</nz-descriptions-item>
+              }
+              @if (feature.dateIssued) {
+                <nz-descriptions-item nzTitle="Date issued">{{
+                  feature.dateIssued
+                }}</nz-descriptions-item>
+              }
+              @if (feature.description) {
+                <nz-descriptions-item nzTitle="Description">{{
+                  feature.description
+                }}</nz-descriptions-item>
+              }
+              @if (feature.verified !== undefined) {
+                <nz-descriptions-item nzTitle="Verified">{{
+                  feature.verified ? 'Yes' : 'No'
+                }}</nz-descriptions-item>
+              }
+              @if (feature.synthetic) {
+                <nz-descriptions-item nzTitle="Source note"
+                  >Synthetic showcase attributes (source fields null)</nz-descriptions-item
+                >
+              }
+            </nz-descriptions>
+            @if (selectedParcelTitle(); as title) {
+              <section class="map-folio" aria-label="Linked Title Register Information">
+                <p class="eyebrow">Linked title folio · fictional demo data</p>
+                <nz-descriptions nzSize="small" [nzColumn]="1">
+                  <nz-descriptions-item nzTitle="Title number">{{
+                    title.title_number
+                  }}</nz-descriptions-item>
+                  <nz-descriptions-item nzTitle="Estate / status"
+                    >{{ title.estate_type }} · {{ title.current_status }}</nz-descriptions-item
+                  >
+                  <nz-descriptions-item nzTitle="Land description">{{
+                    title.land_description
+                  }}</nz-descriptions-item>
+                  <nz-descriptions-item nzTitle="Duplicate CT">{{
+                    title.duplicate_ct_issued ? 'Issued' : 'Not issued'
+                  }}</nz-descriptions-item>
+                  <nz-descriptions-item nzTitle="Encumbrance summary">{{
+                    title.encumbrance_summary || 'None recorded'
+                  }}</nz-descriptions-item>
+                  @for (owner of selectedMapProprietorDetails(); track owner.row.rp_id) {
+                    <nz-descriptions-item nzTitle="Registered proprietor">
+                      {{ owner.row.name_as_registered }} · {{ owner.row.ownership_type }}
+                      @if (owner.row.share_fraction) {
+                        ({{ owner.row.share_fraction }})
+                      }
+                    </nz-descriptions-item>
+                    <nz-descriptions-item nzTitle="Address for service">{{
+                      owner.row.address_for_service
+                    }}</nz-descriptions-item>
+                    @if (owner.party?.occupation) {
+                      <nz-descriptions-item nzTitle="Occupation">{{
+                        owner.party?.occupation
+                      }}</nz-descriptions-item>
+                    }
+                    @if (owner.party?.phone) {
+                      <nz-descriptions-item nzTitle="Phone">{{
+                        owner.party?.phone
+                      }}</nz-descriptions-item>
+                    }
+                    @if (owner.party?.email) {
+                      <nz-descriptions-item nzTitle="Email">{{
+                        owner.party?.email
+                      }}</nz-descriptions-item>
+                    }
+                    @if (owner.party?.tax_id_number) {
+                      <nz-descriptions-item nzTitle="Demo TIN">{{
+                        owner.party?.tax_id_number
+                      }}</nz-descriptions-item>
+                    }
+                  }
+                  @for (interest of selectedMapInterests(); track interest.interest_id) {
+                    <nz-descriptions-item nzTitle="Registered {{ interest.interest_type }}">
+                      {{ partyName(interest.holder_party_id) }} · priority
+                      {{ interest.priority_no }} · {{ interest.registration_datetime }}
+                      @if (interest.amount_secured_cents) {
+                        · {{ formatMoney(interest.amount_secured_cents) }} secured
+                      }
+                    </nz-descriptions-item>
+                  }
+                  @for (caveat of selectedMapCaveats(); track caveat.caveat_id) {
+                    <nz-descriptions-item nzTitle="Active caveat">
+                      {{ caveat.caveat_no }} · {{ caveat.caveator_snapshot.name }} ·
+                      {{ caveat.nature_of_claim }} · lodged {{ caveat.lodged_datetime }}
+                    </nz-descriptions-item>
+                  }
+                </nz-descriptions>
+                <a nz-button nzType="primary" nzBlock [routerLink]="['/titles', title.title_number]"
+                  >Open Title Folio</a
+                >
+              </section>
+            } @else {
+              @if (selectedMapPerson(); as person) {
+                <section class="map-folio" aria-label="Synthetic Person Preview">
+                  <p class="eyebrow">{{ person.label }}</p>
+                  <nz-descriptions nzSize="small" [nzColumn]="1">
+                    <nz-descriptions-item nzTitle="Name">{{ person.name }}</nz-descriptions-item>
+                    <nz-descriptions-item nzTitle="Address">{{
+                      person.address
+                    }}</nz-descriptions-item>
+                    @if (person.occupation) {
+                      <nz-descriptions-item nzTitle="Occupation">{{
+                        person.occupation
+                      }}</nz-descriptions-item>
+                    }
+                    @if (person.phone) {
+                      <nz-descriptions-item nzTitle="Phone">{{
+                        person.phone
+                      }}</nz-descriptions-item>
+                    }
+                    @if (person.email) {
+                      <nz-descriptions-item nzTitle="Email">{{
+                        person.email
+                      }}</nz-descriptions-item>
+                    }
+                    @if (person.tin) {
+                      <nz-descriptions-item nzTitle="Demo TIN">{{
+                        person.tin
+                      }}</nz-descriptions-item>
+                    }
+                  </nz-descriptions>
+                  @if (person.synthetic) {
+                    <p class="muted">
+                      This is generated fictional preview data, not a proprietor or applicant from
+                      the source map or an official register record.
+                    </p>
+                  }
+                </section>
+              }
+              <p class="muted">No seeded title folio is linked to this feature.</p>
+            }
+            <button type="button" nz-button nzBlock routerLink="/lodgements/new">
+              Start Lodgement
+            </button>
+          } @else {
+            <h2>Select a Mapped Feature</h2>
+            <p class="muted">
+              Choose a hub, search a cadastral reference, or select a visible polygon.
+            </p>
+            <nz-alert
+              nzType="info"
+              nzMessage="Tenure overlays remain available when external satellite imagery is offline."
+            />
+          }
+          <p class="attribution">Satellite tiles © Esri and contributors.</p>
+        </nz-card>
+      </div>
+    }
+
+    @case ('titles') {
+      <nz-card>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Register of record</p>
+            <h2>Search Current Title Folios</h2>
+          </div>
+          <a routerLink="/lodgements/new" nz-button nzType="primary">New Lodgement</a>
+        </div>
+        <label class="field-label" for="title-filter"
+          >Search CT / CL, lot, plan, district, tenure or proprietor</label
+        >
+        <input nz-input id="title-filter" [formField]="query" placeholder="Search title register" />
+        <div class="table-wrap">
+          <nz-table
+            nzSize="small"
+            [nzData]="titleRows()"
+            [nzFrontPagination]="false"
+            [nzShowPagination]="false"
+            nzNoResult="No title folios match the search."
+          >
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Land description</th>
+                <th>Parcel / plan</th>
+                <th>Registered proprietor</th>
+                <th>Tenure</th>
+                <th>Status</th>
+                <th>Flags</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of titleRows(); track row.title.title_id) {
+                <tr>
+                  <td>
+                    <a nz-button nzType="link" [routerLink]="['/titles', row.title.title_number]"
+                      ><strong>{{ row.title.title_number }}</strong></a
+                    >
+                  </td>
+                  <td>{{ row.title.land_description }}</td>
+                  <td>{{ row.parcel?.lot_number ?? '—' }} · {{ row.parcel?.dp_number ?? '—' }}</td>
+                  <td>{{ row.owner?.name_as_registered ?? '—' }}</td>
+                  <td>{{ row.title.tenure_type }}</td>
+                  <td>
+                    <nz-tag nzColor="success">{{ row.title.current_status }}</nz-tag>
+                  </td>
+                  <td>
+                    {{
+                      row.caveat
+                        ? 'Active caveat'
+                        : row.title.duplicate_ct_issued
+                          ? 'Duplicate CT issued'
+                          : '—'
+                    }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
+      </nz-card>
+    }
+
+    @case ('title-folio') {
+      @if (selectedTitle(); as title) {
+        <nz-card
+          ><div class="folio-banner">
+            <div>
+              <p class="eyebrow">Record of record · Conclusive</p>
+              <h2>{{ title.title_number }}</h2>
+              <p>{{ title.land_description }}</p>
+            </div>
+            <div class="folio-tools">
+              <label for="as-at-date">As-at date (Fiji time)</label>
+              <nz-date-picker
+                nzId="as-at-date"
+                [formField]="asAtInput"
+                nzFormat="yyyy-MM-dd HH:mm"
+                [nzShowTime]="{ nzFormat: 'HH:mm' }"
+                [nzShowNow]="false"
+                [nzAllowClear]="false"
+              />
+              <button type="button" nz-button (click)="printPreview()">
+                Print certified true copy
+              </button>
+            </div>
+          </div></nz-card
+        >
+        <nz-alert
+          role="status"
+          [nzType]="isHistorical() ? 'warning' : 'success'"
+          nzMessage="{{ isHistorical() ? 'Historical' : 'Current' }} Register View — as at {{
+            titleAsAtLabel()
+          }} (Fiji Time)"
+        />
+        @if (titleSnapshot(); as snapshot) {
+          <nz-tabs aria-label="Title Record Views" [nzAnimated]="false">
+            <nz-tab nzTitle="Register Folio">
+              <div class="content-grid">
+                <nz-card>
+                  <p class="eyebrow">Registered proprietors</p>
+                  <h2>Current on Folio</h2>
+                  <nz-list nzSize="small">
+                    @for (owner of snapshot.proprietors; track owner.rp_id) {
+                      <nz-list-item>
+                        <strong>{{ owner.name_as_registered }}</strong><span
+                          >{{ owner.ownership_type }} ·
+                          {{ owner.share_fraction ?? 'whole interest' }}</span
+                        ><small>Address for service: {{ owner.address_for_service }}</small>
+                      </nz-list-item>
+                    } @empty {
+                      <p class="muted">No proprietor row is effective at this date.</p>
+                    }
+                  </nz-list></nz-card
+                >
+                <nz-card>
+                  <p class="eyebrow">Registered interests</p>
+                  <h2>Priority by Registration Time</h2>
+                  <nz-list nzSize="small">
+                    @for (interest of snapshot.interests; track interest.interest_id) {
+                      <nz-list-item>
+                        <strong>#{{ interest.priority_no }} · {{ interest.interest_type }}</strong
+                        ><span>{{ formatTimestamp(interest.registration_datetime) }}</span
+                        ><small
+                          >{{ interest.status }} · Instrument date
+                          {{ interest.instrument_date }}</small
+                        >
+                      </nz-list-item>
+                    } @empty {
+                      <p class="muted">No registered interests are effective at this date.</p>
+                    }
+                    @for (caveat of snapshot.caveats; track caveat.caveat_id) {
+                      <nz-list-item class="blocked">
+                        <strong>{{ caveat.caveat_no }} · {{ caveat.status }}</strong
+                        ><span>Priority {{ caveat.priority_no }}</span
+                        ><small>Demonstration caveat; synthetic claim.</small>
+                      </nz-list-item>
+                    }
+                  </nz-list></nz-card
+                >
+              </div>
+            </nz-tab>
+            <nz-tab nzTitle="Instruments and Dealings">
+              <nz-card>
+                <p class="eyebrow">Evidence only — inert until registered</p>
+                <h2>Dealings Affecting This Title</h2>
+                <nz-list nzSize="small">
+                  @for (dealing of store.dealings(); track dealing.dealing_id) {
+                    @if (dealing.title_ids.includes(title.title_id)) {
+                      <a nz-list-item [routerLink]="['/workflow', dealing.dealing_id]"
+                        ><strong>{{ dealing.dealing_no }} · {{ dealing.dealing_type }}</strong
+                        ><span>{{ dealing.status }} · {{ dealing.tracking_reference }}</span></a
+                      >
+                    }
+                  }
+                </nz-list></nz-card
+              >
+            </nz-tab>
+            <nz-tab nzTitle="Parcel and Plan">
+              <nz-card>
+                <p class="eyebrow">Surveyed Geometry and Lot Identity</p>
+                <h2>Parcel Link</h2>
+                @for (parcel of store.parcels(); track parcel.parcel_id) {
+                  @if (parcel.title_id === title.title_id) {
+                    <nz-descriptions nzSize="small" [nzColumn]="1">
+                      <nz-descriptions-item nzTitle="Lot">{{
+                        parcel.lot_number
+                      }}</nz-descriptions-item>
+                      <nz-descriptions-item nzTitle="Plan">{{
+                        parcel.dp_number
+                      }}</nz-descriptions-item>
+                      <nz-descriptions-item nzTitle="District">{{
+                        parcel.parish_district
+                      }}</nz-descriptions-item>
+                      <nz-descriptions-item nzTitle="Geometry reference">{{
+                        parcel.geometry_ref
+                      }}</nz-descriptions-item>
+                    </nz-descriptions>
+                    @if (parcel.geometry_ref) {
+                      <a routerLink="/map" [queryParams]="{ parcel: parcel.geometry_ref }" nz-button
+                        >Zoom to Lot {{ parcel.lot_number }} ({{ parcel.dp_number }}) on map</a
+                      >
+                    } @else {
+                      <p class="muted">No mapped geometry is available for this lot.</p>
+                    }
+                  }
+                }
+              </nz-card>
+            </nz-tab>
+            <nz-tab nzTitle="Evidence Documents">
+              <nz-card>
+                <p class="eyebrow">Evidence only — not the register</p>
+                <h2>Linked Documents</h2>
+                <nz-alert
+                  nzType="info"
+                  nzMessage="Scanned document images are evidence only — never the register."
+                />
+                <nz-list nzSize="small">
+                  @for (document of store.documents(); track document.document_id) {
+                    @if (
+                      title.ct_image_doc_ids.includes(document.document_id) ||
+                      document.linked_entity_id === title.title_id
+                    ) {
+                      <nz-list-item>
+                        <strong>{{ document.filename }}</strong><span
+                          >{{ document.doc_type }} · {{ document.access_classification }}</span
+                        ><small>Mock SHA-256: {{ document.file_hash }}</small>
+                      </nz-list-item>
+                    }
+                  }
+                </nz-list></nz-card
+              >
+            </nz-tab>
+          </nz-tabs>
+        } @else {
+          <nz-alert nzType="warning" nzMessage="No title folio was effective at this date." />
+        }
+      } @else {
+        <nz-card>No current title folio was found.</nz-card>
+      }
+    }
+
+    @case ('lodgement') {
+      <div class="content-grid">
+        <nz-card>
+          <p class="eyebrow">Counter capture · Step 1 of 4</p>
+          <h2>Dealing and Title</h2>
+          <label class="field-label" for="dealing-type">Dealing type</label>
+          <nz-select nzId="dealing-type" nzShowSearch [formField]="lodgement.dealingType">
+            @for (type of dealingTypes; track type) {
+              <nz-option [nzValue]="type" [nzLabel]="titleCaseDealingType(type)" />
+            }
+          </nz-select>
+          <label class="field-label" for="title-choice">Affected title</label>
+          <nz-select nzId="title-choice" nzShowSearch [formField]="lodgement.titleId">
+            @for (title of currentTitles(); track title.title_id) {
+              <nz-option
+                [nzValue]="title.title_id"
+                nzLabel="{{ title.title_number }} · {{ title.tenure_type }}"
+              />
+            }
+          </nz-select>
+          <p class="eyebrow form-step">Step 2 of 4 · Execution</p>
+          <div class="stack">
+            <label nz-checkbox [formField]="lodgement.witnessQualified"
+              >Qualified witness confirmed</label
+            >
+            <label nz-checkbox [formField]="lodgement.correctnessClauseSigned"
+              >LTA correctness clause signed</label
+            >
+          </div>
+          <p class="muted">The demonstration uses synthetic parties with mock identifiers only.</p>
+        </nz-card>
+        <nz-card>
+          <p class="eyebrow">Step 3 of 4 · Evidence &amp; consent</p>
+          <h2>Required Evidence Preview</h2>
+          <nz-list nzSize="small">
+            <nz-list-item>Original transfer instrument</nz-list-item>
+            <nz-list-item>Duplicate Certificate of Title</nz-list-item>
+            <nz-list-item>Illustrative FRCS CGT clearance</nz-list-item>
+          </nz-list>
+          <nz-alert
+            nzType="info"
+            nzMessage="Document and consent gates are re-evaluated in the officer workspace. No legal registration occurs in this prototype."
+          />
+          <p class="eyebrow form-step">Step 4 of 4 · Illustrative fee quote</p>
+          <h2>{{ formatMoney(feeQuote().total_cents) }}</h2>
+          <p class="muted">
+            Illustrative Fee Schedule (FJD) · {{ feeQuote().lines.length }} fee lines · no payment
+            is processed.
+          </p>
+          <button type="button" nz-button nzType="primary" (click)="createLodgement()">
+            Create demo lodgement &amp; tracking reference
+          </button>
+        </nz-card>
+      </div>
+    }
+
+    @case ('workflow') {
+      <nz-card>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Role-filtered work queue</p>
+            <h2>Active Dealings</h2>
+          </div>
+          <a routerLink="/lodgements/new" nz-button nzType="primary">Capture lodgement</a>
+        </div>
+        <nz-radio-group
+          role="radiogroup"
+          aria-label="Workflow Queue Filters"
+          [formField]="queueFilter"
+          nzButtonStyle="solid"
+        >
+          <label nz-radio-button nzValue="my-role">My Role Queue</label>
+          <label nz-radio-button nzValue="all-active">All Active</label>
+          <label nz-radio-button nzValue="blocked">Blocked</label>
+          <label nz-radio-button nzValue="queries">Queries</label>
+          <label nz-radio-button nzValue="registered">Registered</label>
+        </nz-radio-group>
+        <div class="table-wrap">
+          <nz-table
+            nzSize="small"
+            [nzData]="queueDealings()"
+            [nzFrontPagination]="false"
+            [nzShowPagination]="false"
+            nzNoResult="No dealings in this role queue."
+          >
+            <thead>
+              <tr>
+                <th>Tracking reference</th>
+                <th>Dealing</th>
+                <th>Title(s)</th>
+                <th>Assigned officer</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (dealing of queueDealings(); track dealing.dealing_id) {
+                <tr>
+                  <td>
+                    <strong>{{ dealing.tracking_reference }}</strong>
+                  </td>
+                  <td>{{ dealing.dealing_type }}</td>
+                  <td>{{ dealing.title_ids.length }}</td>
+                  <td>{{ dealing.assigned_officer_id ?? 'Unassigned' }}</td>
+                  <td>
+                    <nz-tag nzColor="warning">{{ dealing.status }}</nz-tag>
+                  </td>
+                  <td>
+                    <a nz-button nzType="link" [routerLink]="['/workflow', dealing.dealing_id]"
+                      >Examine →</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
+      </nz-card>
+    }
+
+    @case ('dealing') {
+      @if (activeDealing(); as dealing) {
+        <nz-card
+          ><div class="dealing-banner">
+            <div>
+              <p class="eyebrow">{{ dealing.tracking_reference }} · {{ dealing.dealing_no }}</p>
+              <h2>{{ titleCaseDealingType(dealing.dealing_type) }}</h2>
+              <p>{{ dealing.title_ids.join(', ') }} · {{ dealing.status }}</p>
+            </div>
+            <nz-tag nzColor="warning">{{ dealing.status }}</nz-tag>
+          </div></nz-card
+        >
+        <div class="content-grid examination-grid">
+          <div class="stack">
+            <nz-card>
+              <p class="eyebrow">Evidence and consent</p>
+              <h2>Documents</h2>
+              <nz-list nzSize="small">
+                @for (document of documentsForActiveDealing(); track document.document_id) {
+                  <nz-list-item>
+                    <strong>{{ document.doc_type }} · {{ document.doc_role }}</strong
+                    ><span>{{ document.filename }} · {{ document.access_classification }}</span
+                    ><small>Hash {{ document.file_hash }}</small>
+                  </nz-list-item>
+                }
+              </nz-list>
+              <h3>Consent Chain</h3>
+              @for (consent of consentsForActiveDealing(); track consent.consent_id) {
+                <div class="consent-row">
+                  <span
+                    ><strong>{{ consent.authority }}</strong
+                    ><small>{{ consent.consent_reference }} · {{ consent.outcome }}</small></span
+                  >
+                  <div class="inline-actions">
+                    <button
+                      type="button"
+                      nz-button
+                      nzSize="small"
+                      (click)="updateConsent(consent.consent_id, 'Granted')"
+                    >
+                      Grant</button
+                    ><button
+                      type="button"
+                      nz-button
+                      nzSize="small"
+                      nzDanger
+                      (click)="updateConsent(consent.consent_id, 'Refused')"
+                    >
+                      Refuse
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <p class="muted">No consent records are attached.</p>
+              }
+            </nz-card>
+            <nz-card>
+              <p class="eyebrow">Cashier</p>
+              <h2>Fee and Receipt</h2>
+              <p>
+                Calculated fee:
+                <strong>{{ formatMoney(dealing.fee_calculated_cents ?? 0) }}</strong>
+              </p>
+              <p>
+                Receipt: <strong>{{ dealing.receipt_no ?? 'Not issued' }}</strong>
+              </p>
+              <div class="inline-actions">
+                <button
+                  type="button"
+                  nz-button
+                  [disabled]="session.role() !== 'CASHIER' && session.role() !== 'REGISTRAR'"
+                  (click)="issueReceipt()"
+                >
+                  Issue illustrative cash receipt</button
+                ><button
+                  type="button"
+                  nz-button
+                  nzDanger
+                  [disabled]="
+                    !dealing.receipt_no ||
+                    (session.role() !== 'CASHIER' && session.role() !== 'REGISTRAR')
+                  "
+                  (click)="reverseReceipt()"
+                >
+                  Reverse receipt
+                </button>
+              </div>
+              @if (dealing.receipt_no) {
+                <label class="field-label" for="reversal-reason">Mandatory reversal reason</label>
+                <input nz-input id="reversal-reason" [formField]="reversalReason" />
+                <p class="muted">Original receipt remains on the audit trail.</p>
+              }
+            </nz-card>
+            <nz-card>
+              <p class="eyebrow">Workflow controls</p>
+              <h2>Permitted Transitions</h2>
+              <div class="inline-actions">
+                @if (dealing.status === 'Received') {
+                  <button
+                    type="button"
+                    nz-button
+                    nzType="primary"
+                    (click)="transition('Under examination')"
+                  >
+                    Begin examination</button
+                  ><button type="button" nz-button (click)="transition('Returned')">
+                    Return incomplete
+                  </button>
+                }
+                @if (dealing.status === 'Under examination') {
+                  <button type="button" nz-button (click)="transition('Queries raised')">
+                    Raise query</button
+                  ><button type="button" nz-button (click)="transition('Awaiting consent')">
+                    Await consent</button
+                  ><button type="button" nz-button (click)="transition('Awaiting payment')">
+                    Await payment
+                  </button>
+                }
+                @if (
+                  ['Queries raised', 'Awaiting consent', 'Awaiting payment'].includes(
+                    dealing.status
+                  )
+                ) {
+                  <button
+                    type="button"
+                    nz-button
+                    nzType="primary"
+                    (click)="transition('Under examination')"
+                  >
+                    Return to examination
+                  </button>
+                }
+                @if (
+                  dealing.status === 'Under examination' || dealing.status === 'Awaiting payment'
+                ) {
+                  <button
+                    type="button"
+                    nz-button
+                    [disabled]="
+                      (session.role() !== 'DEPUTY_REGISTRAR' && session.role() !== 'REGISTRAR') ||
+                      !evaluation()?.canApprove
+                    "
+                    (click)="approve()"
+                  >
+                    Approve for registration
+                  </button>
+                }
+                @if (dealing.status === 'Approved') {
+                  <button
+                    type="button"
+                    nz-button
+                    nzType="primary"
+                    [disabled]="
+                      (session.role() !== 'DEPUTY_REGISTRAR' && session.role() !== 'REGISTRAR') ||
+                      !evaluation()?.canRegister
+                    "
+                    (click)="register()"
+                  >
+                    Register dealing
+                  </button>
+                }
+              </div>
+              @if (dealing.status === 'Registered') {
+                <nz-alert
+                  nzType="info"
+                  nzMessage="Memorial {{
+                    dealing.memorial_no
+                  }} created. Duplicate CT note and audit event are retained in session memory."
+                />
+                <button nz-button type="button" (click)="printPreview()">
+                  Print memorial / duplicate CT note
+                </button>
+              }
+              <p class="muted">
+                Registration is never automatic; an authorised Deputy Registrar or Registrar must
+                act.
+              </p>
+            </nz-card>
+          </div>
+          <nz-card>
+            <p class="eyebrow">Live rules engine</p>
+            <h2>Nine Registration Gates</h2>
+            @if (evaluation(); as result) {
+              <div class="stack">
+                @for (gate of result.gates; track gate.gate) {
+                  <nz-alert
+                    nzShowIcon
+                    [nzType]="gate.passed ? 'success' : 'error'"
+                    nzMessage="Gate {{ gate.gate }} · {{ gate.name }}"
+                    [nzDescription]="reason"
+                  />
+                  <ng-template #reason>
+                    {{ gate.passed ? 'Passed' : gate.blocker }}
+                    @if (gate.anchor) {
+                      <small>{{ gate.anchor }}</small>
+                    }
+                  </ng-template>
+                }
+              </div>
+              <nz-alert
+                nzType="info"
+                nzMessage="{{ result.blockers.length }} blocker(s) · {{
+                  result.canRegister ? 'Ready for authorised registration' : 'Registration blocked'
+                }}"
+              />
+            }
+          </nz-card>
+        </div>
+      } @else {
+        <nz-card>
+          The requested dealing could not be found.
+          <a nz-button nzType="link" routerLink="/workflow">Return to queue</a>.
+        </nz-card>
+      }
+    }
+
+    @case ('searches') {
+      <nz-card>
+        <p class="eyebrow">SOP-004 Workbench</p>
+        <h2>Business Search (Up to 10 Items) and Public Search (Up to 4 Items)</h2>
+        <nz-alert
+          nzType="info"
+          nzMessage="The form previews use synthetic requesters and redacted public results. Statutory citations remain indicative pending MoJ legal review."
+        />
+        @for (search of activeSearches(); track search.search_id) {
+          <article class="search-record">
+            <div class="panel-heading">
+              <div>
+                <h3>{{ titleCaseSearchType(search.search_type) }} · {{ search.search_ref }}</h3>
+                <p>
+                  {{ search.items.length }} requested items ·
+                  {{ search.district ?? 'District not stated' }} ·
+                  {{ formatMoney(search.cost_cents) }}
+                </p>
+              </div>
+              <button type="button" nz-button (click)="signSearch(search)">
+                Sign next hand-off
+              </button>
+            </div>
+            <div class="search-items">
+              @for (item of search.items; track $index) {
+                <span>{{ $index + 1 }}. {{ item.query_text }}</span>
+              }
+            </div>
+            <div class="signature-strip">
+              <nz-tag [nzColor]="search.handoff_signatures.cso_assigned ? 'success' : 'warning'"
+                >1 · CSO assign
+                {{ search.handoff_signatures.cso_assigned ? '✓' : 'Pending' }}</nz-tag
+              >
+              <nz-tag
+                [nzColor]="
+                  search.handoff_signatures.search_received_from_doc_ctrl ? 'success' : 'warning'
+                "
+                >2 · Search receive
+                {{
+                  search.handoff_signatures.search_received_from_doc_ctrl ? '✓' : 'Pending'
+                }}</nz-tag
+              >
+              <nz-tag
+                [nzColor]="
+                  search.handoff_signatures.search_handed_to_cashier ? 'success' : 'warning'
+                "
+                >3 · Search hand to cashier
+                {{ search.handoff_signatures.search_handed_to_cashier ? '✓' : 'Pending' }}</nz-tag
+              >
+              <nz-tag
+                [nzColor]="
+                  search.handoff_signatures.doc_ctrl_received_from_search ? 'success' : 'warning'
+                "
+                >4 · Doc Control receive
+                {{
+                  search.handoff_signatures.doc_ctrl_received_from_search ? '✓' : 'Pending'
+                }}</nz-tag
+              >
+            </div>
+          </article>
+        }
+      </nz-card>
+    }
+
+    @case ('registers') {
+      <nz-card>
+        <p class="eyebrow">Distinct statutory registers</p>
+        <h2>Read-Only Register Previews</h2>
+        <nz-tabs aria-label="Register Types" [nzAnimated]="false">
+          <nz-tab nzTitle="Deeds · 1879">
+            <div class="table-wrap">
+              <nz-table
+                nzSize="small"
+                [nzData]="store.deeds()"
+                [nzFrontPagination]="false"
+                [nzShowPagination]="false"
+              >
+                <thead>
+                  <tr>
+                    <th>Registration no.</th>
+                    <th>Deed type</th>
+                    <th>Book / page</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (deed of store.deeds(); track deed.deed_id) {
+                    <tr>
+                      <td>{{ deed.registration_no }}</td>
+                      <td>{{ deed.deed_type }}</td>
+                      <td>{{ deed.book_page }}</td>
+                      <td>{{ deed.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          </nz-tab>
+          <nz-tab nzTitle="Charitable Trusts · 1945">
+            <div class="table-wrap">
+              <nz-table
+                nzSize="small"
+                [nzData]="store.charitableTrusts()"
+                [nzFrontPagination]="false"
+                [nzShowPagination]="false"
+              >
+                <thead>
+                  <tr>
+                    <th>Trust</th>
+                    <th>Registration no.</th>
+                    <th>Trustees</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (trust of store.charitableTrusts(); track trust.trust_id) {
+                    <tr>
+                      <td>{{ trust.trust_name }}</td>
+                      <td>{{ trust.registration_no }}</td>
+                      <td>{{ trust.trustees.join(', ') }}</td>
+                      <td>{{ trust.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          </nz-tab>
+          <nz-tab nzTitle="Religious Bodies · 1881">
+            <div class="table-wrap">
+              <nz-table
+                nzSize="small"
+                [nzData]="store.religiousBodies()"
+                [nzFrontPagination]="false"
+                [nzShowPagination]="false"
+              >
+                <thead>
+                  <tr>
+                    <th>Body</th>
+                    <th>Registration no.</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (body of store.religiousBodies(); track body.body_id) {
+                    <tr>
+                      <td>{{ body.body_name }}</td>
+                      <td>{{ body.registration_no }}</td>
+                      <td>{{ body.address }}</td>
+                      <td>{{ body.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          </nz-tab>
+          <nz-tab nzTitle="Deposited Plans">
+            <div class="table-wrap">
+              <nz-table
+                nzSize="small"
+                [nzData]="store.depositedPlans()"
+                [nzFrontPagination]="false"
+                [nzShowPagination]="false"
+              >
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Type</th>
+                    <th>Approval</th>
+                    <th>Easement</th>
+                    <th>Fee (illustrative)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (plan of store.depositedPlans(); track plan.dp_id) {
+                    <tr>
+                      <td>{{ plan.dp_number }}</td>
+                      <td>{{ plan.plan_type }}</td>
+                      <td>{{ plan.approved_by }}</td>
+                      <td>{{ plan.easement_flag ? 'Yes' : 'No' }}</td>
+                      <td>{{ formatMoney(plan.fee_per_plan_cents) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          </nz-tab>
+        </nz-tabs>
+      </nz-card>
+    }
+
+    @case ('digitisation') {
+      <div class="content-grid">
+        <nz-card>
+          <p class="eyebrow">Digitisation baseline</p>
+          <h2>~95% of Physical Documents Already Scanned</h2>
+          <p>
+            Existing PDFs are indexed by CT, Lease, or Deed number. This prototype models a
+            search-request scan-index-QA workflow; it does not store document images.
+          </p>
+          <nz-progress
+            [nzPercent]="95"
+            nzStrokeColor="#0f766e"
+            aria-label="Approximately 95 percent scanned"
+          />
+          <p class="muted">
+            Human review remains part of quality assurance. Scanner procurement is outside this
+            showcase.
+          </p>
+        </nz-card>
+        <nz-card>
+          <p class="eyebrow">Legacy systems</p>
+          <h2>Migration Reconciliation Preview</h2>
+          <nz-list nzSize="small">
+            @for (record of store.migrationRecords(); track record.migration_id) {
+              <nz-list-item>
+                <strong>{{ record.source_system }} · {{ record.source_ref }}</strong
+                ><span
+                  >{{ record.reconciliation_status }} ·
+                  {{ record.title_no ?? record.deed_no ?? 'Reference pending' }}</span
+                ><small>{{ record.exception_reason ?? 'Synthetic preview record' }}</small>
+              </nz-list-item>
+            }
+          </nz-list>
+        </nz-card>
+      </div>
+    }
+
+    @case ('audit') {
+      <nz-card>
+        <p class="eyebrow">Append-only session log</p>
+        <h2>Reads, Role Changes, and Workflow Actions</h2>
+        <p class="muted">
+          Demo audit entries live in memory only. Export is view-only; no data is uploaded.
+        </p>
+        <div class="table-wrap">
+          <nz-table
+            nzSize="small"
+            [nzData]="auditRows()"
+            [nzFrontPagination]="false"
+            [nzShowPagination]="false"
+          >
+            <thead>
+              <tr>
+                <th>Fiji timestamp</th>
+                <th>Role</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Field change</th>
+                <th>Masked IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of auditRows(); track entry.audit_id) {
+                <tr>
+                  <td>{{ formatTimestamp(entry.timestamp) }}</td>
+                  <td>{{ formatRole(entry.role) }}</td>
+                  <td>{{ entry.action }}</td>
+                  <td>{{ entry.entity }} · {{ entry.entity_id }}</td>
+                  <td>
+                    {{ entry.field ?? '—' }}: {{ entry.old_value ?? '' }} →
+                    {{ entry.new_value ?? '' }}
+                  </td>
+                  <td>{{ entry.ip_masked }}</td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
+      </nz-card>
+    }
+  }
+}
